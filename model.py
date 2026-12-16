@@ -115,8 +115,22 @@ def train_model(X, y, seed=0, epochs=8, lr=1e-2, batch_size=64, hidden=32):
 
     return model, losses
 
-# Step 5 - predict_proba (not yet solved)
-# TODO: implement
+# Step 5 - predict_proba
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+
+def predict_proba(model, X):
+    """Probability of class 1 for each row, as a NumPy array, in eval mode without gradients."""
+    model.eval()
+    device = 'cpu'
+
+    with torch.no_grad():
+        tensor_x = torch.as_tensor(X, dtype=torch.float32, device=device)
+        logits = model(tensor_x)
+        probs = F.softmax(logits, dim=1)
+        return probs[:, 1].cpu().numpy()
 
 # Step 6 - validate_request (not yet solved)
 # TODO: implement

@@ -67,11 +67,12 @@ class DeliveryNet(nn.Module):
 
     def __init__(self, mean, std, hidden=32):
         super().__init__()
-        self.layers = nn.Sequential(nn.Linear(mean.shape[0],hidden),
+        self.hidden = hidden
+        self.layers = nn.Sequential(nn.Linear(mean.shape[0],self.hidden),
                                     nn.ReLU(),
-                                    nn.Linear(hidden,hidden),
+                                    nn.Linear(self.hidden,self.hidden),
                                     nn.ReLU(),
-                                    nn.Linear(hidden,2))
+                                    nn.Linear(self.hidden,2))
         self.register_buffer("mean",torch.as_tensor(mean,dtype = torch.float32).clone())
         self.register_buffer('std',torch.as_tensor(std,dtype = torch.float32).clone())
 
@@ -161,8 +162,21 @@ def validate_request(payload):
     else:
         return None,errors
 
-# Step 7 - save_artifact (not yet solved)
-# TODO: implement
+# Step 7 - save_artifact
+import io
+import torch
+
+
+def save_artifact(model, metadata):
+    """Bytes holding the state dict, the hidden width and the metadata."""
+    save_dict = {
+        "state_dict": {k: v.cpu() for k, v in model.state_dict().items()},
+        "hidden": model.hidden,
+        "metadata": metadata,
+    }
+    buffer = io.BytesIO()
+    torch.save(save_dict, buffer)
+    return buffer.getvalue()
 
 # Step 8 - load_artifact (not yet solved)
 # TODO: implement

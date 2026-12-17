@@ -141,8 +141,6 @@ def validate_request(payload):
 
     fields = ['distance_km', 'items', 'hour', 'driver_rating','traffic_index', 'rain']
 
-    set_fields = set(fields)
-
     ranges = {'distance_km':[0,100],'driver_rating':[1,5],'traffic_index':[0,2],'items':[1,50],'hour':[0,23],'rain':[0,1]}
         
     for field in fields:
@@ -155,9 +153,8 @@ def validate_request(payload):
         elif(payload[field]>ranges[field][1] or payload[field]<ranges[field][0]):
             errors.append(f'out of range: {field}')
     
-    for k in sorted(payload):
-        if(k not in set_fields):
-            errors.append(f'unknown field: {k}')
+    for k in sorted(set(payload) - set(fields)):
+        errors.append(f'unknown field: {k}')
     
     if(not errors):
         return [float(payload[field]) for field in fields],errors

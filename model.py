@@ -132,8 +132,37 @@ def predict_proba(model, X):
         probs = F.softmax(logits, dim=1)
         return probs[:, 1].cpu().numpy()
 
-# Step 6 - validate_request (not yet solved)
-# TODO: implement
+# Step 6 - validate_request
+def validate_request(payload):
+    """(row, []) for a valid request, (None, errors) otherwise."""
+    errors = []
+
+    unknown_fields = []
+
+    fields = ['distance_km', 'items', 'hour', 'driver_rating','traffic_index', 'rain']
+
+    set_fields = set(fields)
+
+    ranges = {'distance_km':[0,100],'driver_rating':[1,5],'traffic_index':[0,2],'items':[1,50],'hour':[0,23],'rain':[0,1]}
+        
+    for field in fields:
+        if(field not in payload or payload[field] is None):
+            errors.append(f'missing: {field}')
+        elif(isinstance(payload[field],bool) or (not isinstance(payload[field],int) and not isinstance(payload[field],float))):
+            errors.append(f'not a number: {field}')
+        elif(field in ['items','hour','rain'] and (payload[field]!=int(payload[field]) or payload[field]<0)):
+            errors.append(f'not a whole number: {field}')
+        elif(payload[field]>ranges[field][1] or payload[field]<ranges[field][0]):
+            errors.append(f'out of range: {field}')
+    
+    for k in sorted(payload):
+        if(k not in set_fields):
+            errors.append(f'unknown field: {k}')
+    
+    if(not errors):
+        return [float(payload[field]) for field in fields],errors
+    else:
+        return None,errors
 
 # Step 7 - save_artifact (not yet solved)
 # TODO: implement

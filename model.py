@@ -239,8 +239,56 @@ def batch_predict(model, rows, max_batch=32):
             num_forward_passes+=1
     return result,num_forward_passes
 
-# Step 11 - quantize_weights (not yet solved)
-# TODO: implement
+# Step 11 - quantize_weights
+import copy
+import torch
+from torch import nn
+
+def quantize_weights(model, bits=8):
+    q_model = copy.deepcopy(model)
+    L = (2 ** (bits - 1) - 1)
+    float_size = 0
+    quantized_size = 0
+    accounted_param_ids = set()
+
+    with torch.no_grad():
+        for module in q_model.modules():
+            if isinstance(module, nn.Linear):
+                w = module.weight
+                w_fp32_bytes = w.numel() * 4
+                float_size += w_fp32_bytes
+                accounted_param_ids.add(id(w))
+
+                scale = w.abs().amax(dim=1, keepdim=True) / L
+                scale = torch.where(scale > 0, scale, torch.ones_like(scale))
+
+                q = torch.clamp(torch.round(w / scale), -L, L) * scale
+                w.copy_(q)
+
+                quantized_size += (w.numel() * bits + 7) // 8
+                quantized_size += w.shape[0] * 4  # per-row FP32 scales
+
+                if module.bias is not None:
+                    b = module.bias
+                    b_bytes = b.numel() * 4
+                    float_size += b_bytes
+                    quantized_size += b_bytes
+                    accounted_param_ids.add(id(b))
+
+        # Count any remaining non-Linear parameters (e.g., LayerNorm, embeddings) once
+        for p in q_model.parameters():
+            if id(p) not in accounted_param_ids:
+                p_bytes = p.numel() * 4
+                float_size += p_bytes
+                quantized_size += p_bytes
+                accounted_param_ids.add(id(p))
+
+    size = {
+        'float_bytes': float_size,
+        'quantized_bytes': quantized_size,
+        'ratio': round(float_size / quantized_size, 2) if quantized_size else 0.0,
+    }
+    return q_model, size
 
 # Step 12 - drift_report (not yet solved)
 # TODO: implement

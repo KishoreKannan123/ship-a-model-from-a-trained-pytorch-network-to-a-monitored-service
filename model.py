@@ -198,8 +198,30 @@ def load_artifact(blob):
     model.eval()
     return model, metadata
 
-# Step 9 - export_model (not yet solved)
-# TODO: implement
+# Step 9 - export_model
+import io
+import torch
+
+
+def export_model(model, example_input):
+    """Trace the model in eval mode and return TorchScript bytes."""
+    model.eval()
+    device = next(model.parameters(), torch.empty(0)).device
+    if device.type != "cpu" or (
+        isinstance(example_input, torch.Tensor) and example_input.device != device
+    ):
+        example_input = (
+            example_input.to(device)
+            if isinstance(example_input, torch.Tensor)
+            else example_input
+        )
+
+    with torch.no_grad():
+        traced = torch.jit.trace(model, example_input)
+
+    buffer = io.BytesIO()
+    torch.jit.save(traced, buffer)
+    return buffer.getvalue()
 
 # Step 10 - batch_predict (not yet solved)
 # TODO: implement

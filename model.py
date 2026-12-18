@@ -223,8 +223,21 @@ def export_model(model, example_input):
     torch.jit.save(traced, buffer)
     return buffer.getvalue()
 
-# Step 10 - batch_predict (not yet solved)
-# TODO: implement
+# Step 10 - batch_predict
+import numpy as np
+import torch
+
+
+def batch_predict(model, rows, max_batch=32):
+    """(probs in request order, number of forward passes), chunks of at most max_batch."""
+    num_forward_passes = 0
+    result = []
+    with torch.no_grad():
+        for i in range(0,len(rows),max_batch):
+            X = torch.tensor(rows[i:i+max_batch])
+            result+=predict_proba(model,X).tolist()
+            num_forward_passes+=1
+    return result,num_forward_passes
 
 # Step 11 - quantize_weights (not yet solved)
 # TODO: implement
